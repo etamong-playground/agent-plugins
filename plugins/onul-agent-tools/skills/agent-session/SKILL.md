@@ -35,7 +35,8 @@ Prefer the current execution environment; a different host must have authorized 
 Do not install a bridge, daemon, hook or credentials to fill a missing route under this skill.
 
 Record the launch and reply routes before dispatch.
-If direct replies are unavailable, disclose that limitation and choose a coordinator-readable result artifact or a user relay before launching.
+If direct replies are unavailable, disclose that limitation and choose a captured final answer, coordinator-readable result artifact or a user relay before launching.
+For a bounded worker, record how the coordinator will collect its final answer and send follow-ups; do not require a live message route that its runtime does not expose.
 A file is a mailbox only when a reader and read schedule have been established; creating it neither wakes a session nor proves delivery.
 Never silently substitute a one-turn job for an interactive chat or persistent goal.
 
@@ -95,7 +96,11 @@ An idle worker may be complete, awaiting internal work or externally blocked, so
 
 Separate work with an internal next owner from external waits, verified completions and decisions requiring the user.
 Name the next action and owner, link relevant PRs and state the condition that resumes blocked work.
+Before returning control, continue or assign the next authorized internal step through an existing permitted route; report an unavailable execution route as a blocker instead of claiming the worker is running.
+A user side question does not cancel work already in scope.
 Batch user decisions as numbered options with recommendations and their effects; do not send the user to another session to answer a request the coordinator owns.
+List steps only the user can perform separately from decisions, in execution order, with the exact command or page, what it unblocks and how completion will be verified.
+Perform steps the current session can already reach and is authorized to run; do not turn them into user actions.
 Write the report in the user's language even when an inter-session message triggered it.
 Do not turn a status check into additional implementation or session-management authority.
 
@@ -144,3 +149,4 @@ If the runtime requires an explicit request for new chats, obtain it before laun
 For a worker that becomes idle while awaiting approval, verify its result, report the exact pending action as a user decision and retain its identity and worktree.
 If a bounded wait returns no update, return the last verified state unless continued monitoring was explicitly requested.
 Neither scenario counts as completion or authorizes approval, retirement or a replacement worker.
+For an interactive login that only the user can complete, report it as a user action with its verified entry point; an approval choice remains a decision, and neither grants the other implicitly.

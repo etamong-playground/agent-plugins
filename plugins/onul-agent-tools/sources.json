@@ -54,7 +54,7 @@
       "license": "LICENSE.jskills",
       "modifications": "Standalone workflow with explicit runtime authority, resource closure and bounded metadata-only discovery.",
       "sha256": {
-        "SKILL.md": "0bc6402f708805102d13524bbf77bba2eeab6a507e00266faeef60642e1066c5",
+        "SKILL.md": "b0b33648bcc201882597d63a0aace1ce0b8970b31ea3cf22afb670aea25b76d2",
         "references/provider-routes.md": "db0484c72f48e395c4ea9378baa3cee56390c1e6a3f553c74370320c6fc2faf1"
       }
     },
