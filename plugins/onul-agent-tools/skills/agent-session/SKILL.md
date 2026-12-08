@@ -12,9 +12,11 @@ Reuse a suitable existing task-owned session before creating another.
 Honor runtime restrictions requiring explicit human requests for new chats or messages; do not route through a different launcher to evade them.
 For ordinary subagent work, use the provider's native delegation mechanism instead of creating a user-owned chat.
 
-## Choose the coordinator and executor
+## Independent and coordinated sessions
 
 Choose the coordinator and executor from the user's preferences, available host capabilities and verified return routes.
+Use a coordinator only when the user requests coordinated work or has already designated one.
+The user can address an opened session directly without routing through another session.
 Keep the current coordinator unless the user chooses another; do not create another session merely to satisfy a provider preference.
 Either provider may coordinate either provider through verified capabilities.
 Use `fan-out-sessions` to divide multiple slices and `fan-in-sessions` to collect them.
@@ -74,7 +76,8 @@ Queue acceptance proves only submission; silence proves neither success nor fail
 Relay decisions to affected executors and verify acknowledgement before work that depends on them.
 An executor reports completion or a new waiting state immediately through its authorized reply route, with evidence, the blocker and the next owner.
 If that route is unavailable, return those details for the coordinator to collect; do not claim delivery.
-Route questions and proposed approval requests through the coordinator with options, a recommendation and the exact action or draft awaiting approval.
+For explicitly coordinated work, route questions and proposed approval requests through the designated coordinator with options, a recommendation and the exact action or draft awaiting approval.
+An independently user-driven session asks the user directly; do not infer a relay requirement from a session launcher or background status.
 Hold dependent work while continuing independent authorized work; this routing never replaces runtime permission prompts or lets the coordinator manufacture user authorization.
 Use bounded waits through the available monitor and keep user input responsive.
 When a wait returns without an actionable update, report the last verified state and return control rather than immediately starting another wait loop, unless an explicit monitoring instruction requires continued waiting.
@@ -90,6 +93,7 @@ Never claim a goal paused or complete without observing that state.
 
 ## Coordinator status
 
+Apply this section only to work with a designated coordinator; opening a session does not create that role.
 Preserve the coordinator role, scope, session table, pending worker requests and approval limits across compaction or reconnects.
 Verify current worker state through the supported provider interface before reporting; identify unverifiable state explicitly.
 An idle worker may be complete, awaiting internal work or externally blocked, so inspect its latest authorized result before assigning a status.
