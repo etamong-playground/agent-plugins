@@ -12,9 +12,11 @@ Reuse a suitable existing task-owned session before creating another.
 Honor runtime restrictions requiring explicit human requests for new chats or messages; do not route through a different launcher to evade them.
 For ordinary subagent work, use the provider's native delegation mechanism instead of creating a user-owned chat.
 
-## Choose the coordinator and executor
+## Independent and coordinated sessions
 
 Choose the coordinator and executor from the user's preferences, available host capabilities and verified return routes.
+Use a coordinator only when the user requests coordinated work or has already designated one.
+The user can address an opened session directly without routing through another session.
 Keep the current coordinator unless the user chooses another; do not create another session merely to satisfy a provider preference.
 Either provider may coordinate either provider through verified capabilities.
 Use `fan-out-sessions` to divide multiple slices and `fan-in-sessions` to collect them.
@@ -35,7 +37,8 @@ Prefer the current execution environment; a different host must have authorized 
 Do not install a bridge, daemon, hook or credentials to fill a missing route under this skill.
 
 Record the launch and reply routes before dispatch.
-If direct replies are unavailable, disclose that limitation and choose a coordinator-readable result artifact or a user relay before launching.
+If direct replies are unavailable, disclose that limitation and choose a captured final answer, coordinator-readable result artifact or a user relay before launching.
+For a bounded worker, record how the coordinator will collect its final answer and send follow-ups; do not require a live message route that its runtime does not expose.
 A file is a mailbox only when a reader and read schedule have been established; creating it neither wakes a session nor proves delivery.
 Never silently substitute a one-turn job for an interactive chat or persistent goal.
 
@@ -71,14 +74,39 @@ If the destination lacks goal support, report that limitation instead of emulati
 Distinguish launch accepted, receipt acknowledged, running, waiting/blocked and completed with evidence.
 Queue acceptance proves only submission; silence proves neither success nor failure.
 Relay decisions to affected executors and verify acknowledgement before work that depends on them.
-Report only meaningful changes, blockers and completion; use bounded waits through the available monitor and keep user input responsive.
+An executor reports completion or a new waiting state immediately through its authorized reply route, with evidence, the blocker and the next owner.
+If that route is unavailable, return those details for the coordinator to collect; do not claim delivery.
+For explicitly coordinated work, route questions and proposed approval requests through the designated coordinator with options, a recommendation and the exact action or draft awaiting approval.
+An independently user-driven session asks the user directly; do not infer a relay requirement from a session launcher or background status.
+Hold dependent work while continuing independent authorized work; this routing never replaces runtime permission prompts or lets the coordinator manufacture user authorization.
+Use bounded waits through the available monitor and keep user input responsive.
+When a wait returns without an actionable update, report the last verified state and return control rather than immediately starting another wait loop, unless an explicit monitoring instruction requires continued waiting.
 Authentication or approval prompts remain with the user: do not answer them as the user or widen permissions to unblock a session.
 
 The coordinator closing or losing its connection does not itself cancel executor work or complete a goal.
 Checkpoint the session table before a planned disconnect, including the next observer and any permitted continuation.
 After reconnecting, inspect existing identities and goal state before resuming or launching replacements.
+After a shared usage limit or provider interruption, inspect the affected sessions together and recover pending requests, approvals and next actions before resuming existing identities.
+Report any session that still requires user intervention without starting a replacement implicitly.
 A pause/cancel request needs confirmation from the target's supported mechanism; sending a message, interrupting a process and pausing a goal are different operations.
 Never claim a goal paused or complete without observing that state.
+
+## Coordinator status
+
+Apply this section only to work with a designated coordinator; opening a session does not create that role.
+Preserve the coordinator role, scope, session table, pending worker requests and approval limits across compaction or reconnects.
+Verify current worker state through the supported provider interface before reporting; identify unverifiable state explicitly.
+An idle worker may be complete, awaiting internal work or externally blocked, so inspect its latest authorized result before assigning a status.
+
+Separate work with an internal next owner from external waits, verified completions and decisions requiring the user.
+Name the next action and owner, link relevant PRs and state the condition that resumes blocked work.
+Before returning control, continue or assign the next authorized internal step through an existing permitted route; report an unavailable execution route as a blocker instead of claiming the worker is running.
+A user side question does not cancel work already in scope.
+Batch user decisions as numbered options with recommendations and their effects; do not send the user to another session to answer a request the coordinator owns.
+List steps only the user can perform separately from decisions, in execution order, with the exact command or page, what it unblocks and how completion will be verified.
+Perform steps the current session can already reach and is authorized to run; do not turn them into user actions.
+Write the report in the user's language even when an inter-session message triggered it.
+Do not turn a status check into additional implementation or session-management authority.
 
 ## Finish without losing work
 
@@ -121,3 +149,8 @@ Retire the coordinator last, after its checkpoint and any required journal entry
 For “split documentation and an independent test fixture update between two sessions”, verify that the slices do not share files, record each host/repository/session identity and return route, and preserve the requested approval boundaries.
 Completion requires each slice's evidence and the coordinator's integration check, not merely accepted launch requests.
 If the runtime requires an explicit request for new chats, obtain it before launching; installing this skill grants none.
+
+For a worker that becomes idle while awaiting approval, verify its result, report the exact pending action as a user decision and retain its identity and worktree.
+If a bounded wait returns no update, return the last verified state unless continued monitoring was explicitly requested.
+Neither scenario counts as completion or authorizes approval, retirement or a replacement worker.
+For an interactive login that only the user can complete, report it as a user action with its verified entry point; an approval choice remains a decision, and neither grants the other implicitly.
