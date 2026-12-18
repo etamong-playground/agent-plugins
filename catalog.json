@@ -107,6 +107,14 @@
       "version": "0.8.2",
       "description": "Compatibility package for existing jskills users. Choose onul or category plugins for new installs.",
       "license": "MIT"
+    },
+    {
+      "name": "scenedesk",
+      "displayName": "SceneDesk",
+      "version": "0.1.0",
+      "kind": "local",
+      "description": "Inspect modeled fields in supplied X32/M32 scenes and Wing snapshots locally.",
+      "defaultPrompt": "Inspect my selected console scene and explain its modeled channel settings."
     }
   ],
   "description": "Authenticated service connections and workflows for Onul services.",

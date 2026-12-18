@@ -1,0 +1,24 @@
+{
+  "name": "scenedesk",
+  "version": "0.1.0",
+  "description": "Inspect modeled fields in supplied X32/M32 scenes and Wing snapshots locally.",
+  "author": {
+    "name": "Onul"
+  },
+  "repository": "https://github.com/etamong-playground/agent-plugins",
+  "skills": "./skills/",
+  "mcpServers": "./.mcp.json",
+  "interface": {
+    "displayName": "SceneDesk",
+    "shortDescription": "Inspect modeled fields in supplied X32/M32 scenes and Wing snapshots locally.",
+    "longDescription": "Inspect modeled fields in supplied X32/M32 scenes and Wing snapshots locally.",
+    "developerName": "Onul",
+    "category": "Productivity",
+    "capabilities": [
+      "Read"
+    ],
+    "defaultPrompt": [
+      "Inspect my selected console scene and explain its modeled channel settings."
+    ]
+  }
+}

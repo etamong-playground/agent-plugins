@@ -72,6 +72,12 @@
       "source": "./plugins/jskills",
       "version": "0.8.2",
       "description": "Compatibility package for existing jskills users. Choose onul or category plugins for new installs."
+    },
+    {
+      "name": "scenedesk",
+      "source": "./plugins/scenedesk",
+      "version": "0.1.0",
+      "description": "Inspect modeled fields in supplied X32/M32 scenes and Wing snapshots locally."
     }
   ]
 }
