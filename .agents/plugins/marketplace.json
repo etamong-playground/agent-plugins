@@ -125,6 +125,17 @@
         "installation": "AVAILABLE"
       },
       "category": "Productivity"
+    },
+    {
+      "name": "scenedesk",
+      "source": {
+        "source": "local",
+        "path": "./plugins/scenedesk"
+      },
+      "policy": {
+        "installation": "AVAILABLE"
+      },
+      "category": "Productivity"
     }
   ]
 }

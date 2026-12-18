@@ -24,6 +24,32 @@ class MetadataTest(unittest.TestCase):
         result = self.command('validate.py')
         self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
 
+    def test_local_connection_is_shared_read_only_stdio(self):
+        self.assertEqual(self.command('generate.py').returncode, 0)
+        self.assertEqual(self.command('validate.py').returncode, 0)
+        plugin = self.root / 'plugins/scenedesk'
+        manifest = json.loads((plugin / '.codex-plugin/plugin.json').read_text())
+        self.assertEqual(manifest['mcpServers'], './.mcp.json')
+        self.assertEqual(manifest['interface']['capabilities'], ['Read'])
+        self.assertEqual(json.loads((plugin / '.mcp.json').read_text()), {
+            'mcpServers': {'scenedesk': {'type': 'stdio', 'command': 'scenedesk', 'args': ['mcp']}}})
+        marketplace = json.loads((self.root / '.agents/plugins/marketplace.json').read_text())
+        entry = next(p for p in marketplace['plugins'] if p['name'] == 'scenedesk')
+        self.assertNotIn('authentication', entry['policy'])
+
+    def test_local_catalog_rejects_remote_or_ambient_authority_fields(self):
+        path = self.root / 'catalog.json'
+        original = path.read_text()
+        for field in ['endpoint', 'resource', 'clientId', 'scopes', 'claudeAdapter', 'env', 'command']:
+            with self.subTest(field=field):
+                catalog = json.loads(original)
+                local = next(p for p in catalog['plugins'] if p['name'] == 'scenedesk')
+                local[field] = 'synthetic-unexpected-authority'
+                path.write_text(json.dumps(catalog))
+                result = self.command('generate.py')
+                self.assertNotEqual(result.returncode, 0)
+                self.assertIn('Local plugins accept only', result.stdout + result.stderr)
+
     def test_client_secret_in_catalog(self):
         path = self.root / 'catalog.json'
         catalog = json.loads(path.read_text())

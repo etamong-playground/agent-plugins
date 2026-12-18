@@ -9,6 +9,8 @@ import queue
 import re
 import threading
 
+from client_environment import isolated_environment
+
 root = Path(__file__).resolve().parents[1]
 (root / '.tmp').mkdir(exist_ok=True)
 with tempfile.TemporaryDirectory(prefix='client-smoke-', dir=root / '.tmp') as work:
@@ -21,7 +23,7 @@ with tempfile.TemporaryDirectory(prefix='client-smoke-', dir=root / '.tmp') as w
     git_config.write_text('[core]\n\thooksPath = /dev/null\n[url "' + source.as_uri() + '"]\n\tinsteadOf = ' + remote + '\n[protocol "file"]\n\tallow = always\n')
     template = work / 'empty-template'
     template.mkdir()
-    git_env = {key: value for key, value in os.environ.items() if not key.startswith('GIT_')}
+    git_env = isolated_environment(os.environ)
     git_env.update(GIT_CONFIG_GLOBAL=str(git_config), GIT_CONFIG_NOSYSTEM='1', GIT_TEMPLATE_DIR=str(template))
     subprocess.run(['git', 'init', '--initial-branch=main', str(source)], env=git_env, check=True, capture_output=True)
 
@@ -38,14 +40,16 @@ with tempfile.TemporaryDirectory(prefix='client-smoke-', dir=root / '.tmp') as w
         profile.mkdir(mode=0o700)
         env = dict(git_env)
         env['CODEX_HOME' if client == 'codex' else 'CLAUDE_CONFIG_DIR'] = str(profile)
+        if client == 'codex':
+            (profile / 'config.toml').write_text('cli_auth_credentials_store = "file"\nmcp_oauth_credentials_store = "file"\n')
         env.update(CLAUDE_CODE_DISABLE_NONESSENTIAL_TRAFFIC='1', DISABLE_AUTOUPDATER='1')
         clients[client] = (profile, env)
 
     def run(client, args):
         profile, env = clients[client]
-        result = subprocess.run([client] + args, env=env, cwd=profile, capture_output=True, text=True, timeout=45)
+        result = subprocess.run([client] + (['--bare'] if client == 'claude' else []) + args, env=env, cwd=profile, capture_output=True, text=True, timeout=45)
         if result.returncode:
-            raise RuntimeError(result.stderr or result.stdout)
+            raise RuntimeError(client + ' command failed during isolated package qualification')
         return result.stdout
 
     run('codex', ['plugin', 'marketplace', 'add', remote, '--json'])
@@ -73,7 +77,7 @@ with tempfile.TemporaryDirectory(prefix='client-smoke-', dir=root / '.tmp') as w
                 value = json.loads(lines.get(timeout=30))
                 if value.get('id') == identifier:
                     if 'error' in value:
-                        raise RuntimeError(value['error'])
+                        raise RuntimeError('Codex skill discovery failed during isolated package qualification')
                     return value
         try:
             send(messages[0])
@@ -85,7 +89,7 @@ with tempfile.TemporaryDirectory(prefix='client-smoke-', dir=root / '.tmp') as w
             process.terminate()
             process.wait(timeout=5)
         data = reply['result']['data']
-        assert all(not entry.get('errors') for entry in data), data
+        assert all(not entry.get('errors') for entry in data), 'Codex skill discovery reported package errors'
         return [s for entry in data for s in entry['skills'] if str(profile) in s['path']]
 
     for upgrading in [False, True]:
@@ -94,7 +98,7 @@ with tempfile.TemporaryDirectory(prefix='client-smoke-', dir=root / '.tmp') as w
                 major, minor, patch = map(int, service['version'].split('.'))
                 service['version'] = f'{major}.{minor}.{patch + 1}'
             (source / 'catalog.json').write_text(json.dumps(catalog, indent=2) + '\n')
-            subprocess.run([sys.executable, str(source / 'scripts/generate.py')], check=True)
+            subprocess.run([sys.executable, str(source / 'scripts/generate.py')], env=git_env, check=True)
             commit_fixture()
             run('codex', ['plugin', 'marketplace', 'upgrade', catalog['name'], '--json'])
             run('claude', ['plugin', 'marketplace', 'update', catalog['name']])
@@ -111,13 +115,21 @@ with tempfile.TemporaryDirectory(prefix='client-smoke-', dir=root / '.tmp') as w
                 assert entry['enabled'] and entry['version'] == service['version'], (client, selector)
                 if client == 'claude' and service.get('kind') != 'skills':
                     connection = entry['mcpServers'][service['name']]
-                    assert connection['type'] == 'stdio' and connection['command'] == service['claudeAdapter']['command']
-                    assert connection['env'][service['claudeAdapter']['originEnv']] == service['resource']
+                    if service.get('kind') == 'local':
+                        assert connection == {'type': 'stdio', 'command': service['name'], 'args': ['mcp']}
+                    else:
+                        assert connection['type'] == 'stdio' and connection['command'] == service['claudeAdapter']['command']
+                        assert connection['env'][service['claudeAdapter']['originEnv']] == service['resource']
             if client == 'codex':
                 discovered = discovered_codex()
-                expected = {p['name'] + ':' + skill.name for p in catalog['plugins'] if p.get('kind') == 'skills' for skill in (source / 'plugins' / p['name'] / 'skills').iterdir()}
+                expected = {p['name'] + ':' + skill.name for p in catalog['plugins'] if p.get('kind') in {'skills', 'local'} for skill in (source / 'plugins' / p['name'] / 'skills').iterdir()}
                 assert expected.issubset({s['name'] for s in discovered}), 'Missing discovered plugin skills'
             if client == 'claude':
+                for local in (p for p in catalog['plugins'] if p.get('kind') == 'local'):
+                    details = run('claude', ['plugin', 'details', local['name'] + '@' + catalog['name']])
+                    match = re.search(r'Skills \(\d+\)  ([^\n]+)', details)
+                    wanted = {folder.name for folder in (source / 'plugins' / local['name'] / 'skills').iterdir()}
+                    assert match and set(match.group(1).split(', ')) == wanted, 'Missing local plugin skills'
                 details = run('claude', ['plugin', 'details', 'onul@' + catalog['name']])
                 expected_count = len(list((source / 'plugins/onul/skills').iterdir()))
                 assert 'planning' in details and f'Skills ({expected_count})' in details

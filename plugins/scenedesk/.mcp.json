@@ -1,0 +1,11 @@
+{
+  "mcpServers": {
+    "scenedesk": {
+      "type": "stdio",
+      "command": "scenedesk",
+      "args": [
+        "mcp"
+      ]
+    }
+  }
+}

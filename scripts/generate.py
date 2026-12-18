@@ -33,6 +33,25 @@ def generate(root):
             claude['plugins'].append({'name': name, 'source': './plugins/' + name,
                                      'version': service['version'], 'description': service['description']})
             continue
+        if service.get('kind') == 'local':
+            if set(service) != {'name', 'displayName', 'version', 'kind', 'description', 'defaultPrompt'}:
+                raise ValueError('Local plugins accept only name, displayName, version, kind, description and defaultPrompt')
+            base = f'plugins/{name}/'
+            if not (root / base / 'skills').is_dir():
+                raise ValueError('Local plugin skill tree is missing')
+            common = {'name': name, 'version': service['version'], 'description': service['description'],
+                      'author': {'name': catalog['owner']}, 'repository': catalog['repository']}
+            files[base + '.codex-plugin/plugin.json'] = {**common, 'skills': './skills/', 'mcpServers': './.mcp.json',
+                'interface': {'displayName': service['displayName'], 'shortDescription': service['description'],
+                              'longDescription': service['description'], 'developerName': catalog['owner'],
+                              'category': 'Productivity', 'capabilities': ['Read'], 'defaultPrompt': [service['defaultPrompt']]}}
+            files[base + '.claude-plugin/plugin.json'] = common
+            files[base + '.mcp.json'] = {'mcpServers': {name: {'type': 'stdio', 'command': name, 'args': ['mcp']}}}
+            codex['plugins'].append({'name': name, 'source': {'source': 'local', 'path': './plugins/' + name},
+                                     'policy': {'installation': 'AVAILABLE'}, 'category': 'Productivity'})
+            claude['plugins'].append({'name': name, 'source': './plugins/' + name,
+                                      'version': service['version'], 'description': service['description']})
+            continue
         resource = urlsplit(service['resource'])
         if resource.scheme != 'https' or not resource.netloc or resource.username or resource.password or resource.path or resource.query or resource.fragment:
             raise ValueError('Service resources must be canonical HTTPS origins')

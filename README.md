@@ -1,7 +1,7 @@
 # Onul Services
 
 Service connections and workflows for Codex and Claude Code.
-Plugins are public; service plugins require their own sign-in and account permissions.
+Plugins are public; remote service connections require their own sign-in and account permissions.
 The jskills plugin bundles portable development skills and requires no service connection.
 Pages publishes static sites and reports, with private previews as the default workflow.
 
@@ -35,6 +35,24 @@ Complete login before starting the connection; the proxy does not launch interac
 Ordinary Pages CLI commands continue to support PAT automation.
 For a remote CLI host, forward its loopback callback port before approving login; see the [Pages CLI workflow](https://pages.onul.me/skill.md).
 
+## SceneDesk local inspection
+
+SceneDesk inspects mixing-console scene contents on the agent host without a service connection or sign-in.
+This package requires an existing SceneDesk CLI installation on the agent host's `PATH` with the `mcp` command available.
+Verify that prerequisite before installing the package:
+
+```sh
+scenedesk version
+codex plugin add scenedesk@onul-services
+claude plugin install scenedesk@onul-services
+```
+
+Ask the agent to inspect a supplied X32/M32 scene or Wing snapshot and explain its modeled channel settings.
+The shared `inspect-scene` skill passes explicit contents to the local `scenedesk mcp` process.
+Paths and URLs are not fetched by the tool, and inspection does not edit or reconstruct the original scene.
+The returned projection is partial; retaining the original file is necessary for later edits.
+Update this plugin with the marketplace commands below.
+
 ## Use and update
 
 Ask the agent to publish a private preview of a report, inspect available sites or inspect deployment history.
@@ -55,9 +73,11 @@ Restart the client session after an update.
 `catalog.json` defines public service metadata.
 Each service keeps one canonical `plugins/<service>/skills/` tree shared by both clients.
 Generate client-specific manifests and catalogs with `python3 scripts/generate.py`; use `--check` to detect drift.
-Codex's compatibility manifest selects `.mcp.codex.json` explicitly, while Claude uses `.mcp.json`.
+Remote-service compatibility manifests select `.mcp.codex.json` for Codex and `.mcp.json` for Claude.
+Local inspection packages share one `.mcp.json` and request no remote authentication.
 Do not add a portable root manifest that would override the native OAuth adapter.
 Keep credentials and privileged fleet administration workflows outside these packages.
+Client inventory smoke checks use disposable profiles and a minimal runtime environment; they do not establish real service authorization or tool execution.
 
 ## Onul Skills
 

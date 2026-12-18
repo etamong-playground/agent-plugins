@@ -34,7 +34,7 @@ for path in root.rglob('*'):
 for service in catalog['plugins']:
     plugin = root / 'plugins' / service['name']
     if (plugin / 'plugin.json').exists() or (plugin / 'mcp.json').exists():
-        raise SystemExit('Portable root metadata would shadow the qualified Codex OAuth adapter')
+        raise SystemExit('Portable root metadata would shadow the qualified client configuration')
     manifest = json.loads((plugin / '.codex-plugin/plugin.json').read_text())
     fields = ['skills'] if service.get('kind') == 'skills' else ['skills', 'mcpServers']
     for field in fields:
@@ -51,6 +51,13 @@ for service in catalog['plugins']:
     if service.get('kind') == 'skills':
         if 'mcpServers' in manifest or any(plugin.glob('.mcp*.json')):
             raise SystemExit('Skill-only plugins must not configure service connections')
+        continue
+    if service.get('kind') == 'local':
+        expected = {'mcpServers': {service['name']: {'type': 'stdio', 'command': service['name'], 'args': ['mcp']}}}
+        if manifest['mcpServers'] != './.mcp.json' or json.loads((plugin / '.mcp.json').read_text()) != expected:
+            raise SystemExit('Local plugins require the shared fixed stdio connection')
+        if manifest['interface']['capabilities'] != ['Read']:
+            raise SystemExit('Local inspection plugins must declare read-only capability')
         continue
     native = json.loads((plugin / '.mcp.codex.json').read_text())['mcpServers'][service['name']]
     if native['oauth']['clientId'] != service['clientId'] or native['oauth_resource'] != service['resource']:
